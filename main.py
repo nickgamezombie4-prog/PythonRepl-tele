@@ -19,11 +19,9 @@ KEYWORDS = [
     "launchpool", "launchpad", "token reward", "wallet reward", "booster program"
 ]
 
+# ✅ Sửa lại link API Binance (link cũ đã lỗi 400)
 CMS_URLS = [
-    "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?category=listing",
-    "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?category=launchpad",
-    "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?category=launchpool",
-    "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?category=earn",
+    "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=20"
 ]
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible)"}
@@ -41,7 +39,7 @@ def run():
     app.run(host='0.0.0.0', port=8080)
 
 def keep_alive():
-    t = Thread(target=run)
+    t = Thread(target=run, daemon=True)
     t.start()
 # ------------------------------------------------------
 
@@ -60,13 +58,13 @@ def send_telegram(text):
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = resp.read().decode("utf-8")
             if '"ok":true' in body:
-                print("Telegram: sent successfully.")
+                print("✅ Telegram: sent successfully.")
                 return True
             else:
                 print("Telegram response:", body[:300])
                 return False
     except Exception as e:
-        print("Error sending telegram:", e)
+        print("❌ Error sending telegram:", e)
         return False
 
 def fetch_json(url):
@@ -75,12 +73,9 @@ def fetch_json(url):
         req = urllib.request.Request(url, headers=HEADERS, method="GET")
         with urllib.request.urlopen(req, timeout=15) as resp:
             raw = resp.read()
-            try:
-                return json.loads(raw.decode("utf-8"))
-            except Exception:
-                return None
+            return json.loads(raw.decode("utf-8"))
     except Exception as e:
-        print("Fetch error for", url, ":", e)
+        print("❌ Fetch error for", url, ":", e)
         return None
 
 def parse_articles_from_cms(resp_json):
@@ -113,7 +108,7 @@ def save_sent(sent_list):
         with open(SENT_FILE, "w", encoding="utf-8") as f:
             json.dump(sent_list, f, ensure_ascii=False, indent=2)
     except Exception as e:
-        print("Save error:", e)
+        print("💾 Save error:", e)
 
 def html_escape(s):
     return s.replace("&", "&amp;").replace("<","&lt;").replace(">","&gt;")
@@ -143,7 +138,7 @@ def check_once():
 
 if __name__ == "__main__":
     keep_alive()  # <---- CHẠY FLASK ĐỂ UPTIMEROBOT GIỮ SỐNG
-    print("Binance Booster/Web3 alert started. Checking every", SLEEP_SECONDS, "seconds.")
+    print("🚀 Binance Booster/Web3 alert started. Checking every", SLEEP_SECONDS, "seconds.")
     try:
         found = check_once()
         if found:
@@ -152,13 +147,13 @@ if __name__ == "__main__":
             print("No initial new events.")
         while True:
             time.sleep(SLEEP_SECONDS)
-            print("Checking again...")
+            print("🔄 Checking again...")
             found = check_once()
             if found:
-                print("New events:", found)
+                print("🎉 New events:", found)
             else:
                 print("No new events this check.")
     except KeyboardInterrupt:
-        print("Stopped by user.")
+        print("⛔ Stopped by user.")
     except Exception as e:
-        print("Fatal error:", e)
+        print("💥 Fatal error:", e)
